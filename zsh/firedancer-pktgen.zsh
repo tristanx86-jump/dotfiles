@@ -32,7 +32,16 @@ function pktfd() {
     local bin
     bin=$(_fdbinpath) || return
     if [ "$1" = gdb ];     then shift; sudo gdb -q --args "$bin" pktgen --config "$(_fdconfig)" "$@"; return; fi
-    _fd_dispatch "$1" sudo "$bin" pktgen --config "$(_fdconfig)"
+    local mode=""
+    if [[ $1 == cmd ]]; then mode=cmd; shift; fi
+    if (( $# )); then
+        if (( $# != 1 )) || [[ $1 != <-> ]]; then
+            print -u2 -- "Usage: pktfd [cmd] [packet-size-in-bytes]"
+            return 1
+        fi
+        set -- --pkt-sz "$1"
+    fi
+    _fd_dispatch "$mode" sudo "$bin" pktgen --config "$(_fdconfig)" "$@"
 }
 
 # ── Shared DPDK/NIC Helpers (pktfd + floodfd) ────────
